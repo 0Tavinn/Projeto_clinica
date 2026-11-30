@@ -45,6 +45,8 @@ import type {
   UserRead,
   UserRole,
 } from './api'
+import { PhoneInput } from './components/PhoneInput'
+import { formatPhoneForDisplay, phoneDigits, toPhonePayload, validatePhone } from './utils/phone'
 
 type View =
   | 'dashboard'
@@ -164,16 +166,6 @@ function formatCpf(value: string) {
   if (digits.length <= 6) return `${digits.slice(0, 3)}.${digits.slice(3)}`
   if (digits.length <= 9) return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`
   return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`
-}
-
-function formatPhone(value: string) {
-  const digits = onlyDigits(value).slice(0, 11)
-  if (!digits) return ''
-  if (digits.length <= 2) return `(${digits}`
-  const local = digits.slice(2)
-  const prefixLength = digits.length === 11 ? 5 : 4
-  if (local.length <= prefixLength) return `(${digits.slice(0, 2)}) ${local}`
-  return `(${digits.slice(0, 2)}) ${local.slice(0, prefixLength)}-${local.slice(prefixLength)}`
 }
 
 function formatCep(value: string) {
@@ -1062,7 +1054,7 @@ function Patients({
   const filtered = useMemo(() => {
     const normalized = query.toLowerCase()
     return patients.filter((patient) => (
-      `${patient.full_name} ${patient.cpf} ${formatCpf(patient.cpf)} ${patient.phone ?? ''} ${formatPhone(patient.phone ?? '')}`.toLowerCase().includes(normalized)
+      `${patient.full_name} ${patient.cpf} ${formatCpf(patient.cpf)} ${patient.phone ?? ''} ${phoneDigits(patient.phone ?? '')} ${formatPhoneForDisplay(patient.phone)}`.toLowerCase().includes(normalized)
     ))
   }, [patients, query])
 
@@ -1098,7 +1090,7 @@ function Patients({
                     <small>Prontuário nº {patient.medical_record_number}</small>
                   </td>
                   <td>{formatCpf(patient.cpf)}</td>
-                  <td>{patient.phone ? formatPhone(patient.phone) : '—'}</td>
+                  <td>{patient.phone ? formatPhoneForDisplay(patient.phone) : '—'}</td>
                   <td>
                     <div className="table-actions">
                       <button onClick={() => void onOpen(patient.id)}>Ver</button>
@@ -1137,12 +1129,14 @@ function PatientForm({
   onCancel: () => void
   onSave: (payload: PatientPayload) => Promise<void>
 }) {
+  // Telefone salvo é exibido formatado só quando completo; valores fora do padrão aparecem como estão.
+  const initialPhone = formatPhoneForDisplay(initial?.phone)
   const [form, setForm] = useState<PatientFormState>({
     full_name: initial?.full_name ?? '',
     cpf: formatCpf(initial?.cpf ?? ''),
     medical_record_number: initial?.medical_record_number ?? '',
     birth_date: initial?.birth_date ?? '',
-    phone: formatPhone(initial?.phone ?? ''),
+    phone: initialPhone,
     email: initial?.email ?? '',
     ...parseAddress(initial?.address ?? null),
   })
@@ -1159,7 +1153,8 @@ function PatientForm({
   function validate(): PatientPayload | null {
     const nextErrors: Partial<Record<keyof PatientFormState, string>> = {}
     const cpf = onlyDigits(form.cpf)
-    const phone = onlyDigits(form.phone)
+    // Telefone que não foi alterado volta como estava salvo, sem revalidação nem reformatação.
+    const phoneChanged = form.phone !== initialPhone
     const address = composeAddress(form)
 
     if (!form.full_name.trim()) nextErrors.full_name = 'Informe o nome completo.'
@@ -1176,7 +1171,8 @@ function PatientForm({
       }
     }
     if (form.email && !EMAIL_PATTERN.test(form.email.trim())) nextErrors.email = 'Informe um e-mail válido.'
-    if (phone && phone.length !== 10 && phone.length !== 11) nextErrors.phone = 'Informe o telefone com DDD.'
+    const phoneError = phoneChanged ? validatePhone(form.phone) : null
+    if (phoneError) nextErrors.phone = phoneError
 
     // Endereços antigos que não foram alterados não são revalidados campo a campo.
     if (address && address !== (initial?.address ?? null)) {
@@ -1196,7 +1192,7 @@ function PatientForm({
       cpf,
       medical_record_number: form.medical_record_number.trim(),
       birth_date: form.birth_date,
-      phone: phone || null,
+      phone: phoneChanged ? toPhonePayload(form.phone) : (initial?.phone ?? null),
       email: form.email.trim().toLowerCase() || null,
       address,
     }
@@ -1250,13 +1246,7 @@ function PatientForm({
             <input type="date" value={form.birth_date} onChange={(event) => update('birth_date', event.target.value)} />
           </FormField>
           <FormField label="Telefone" error={errors.phone}>
-            <input
-              value={form.phone}
-              onChange={(event) => update('phone', formatPhone(event.target.value))}
-              inputMode="tel"
-              placeholder="(00) 00000-0000"
-              maxLength={15}
-            />
+            <PhoneInput value={form.phone} onChange={(value) => update('phone', value)} invalid={Boolean(errors.phone)} />
           </FormField>
           <FormField label="E-mail" error={errors.email}>
             <input type="email" value={form.email} onChange={(event) => update('email', event.target.value)} />
@@ -1393,7 +1383,8 @@ function UserForm({
     if (isDentist && form.clinical_password.length < 8) {
       nextErrors.clinical_password = 'A senha do prontuário deve ter pelo menos 8 caracteres.'
     }
-    if (form.phone.length > 20) nextErrors.phone = 'Use no máximo 20 caracteres.'
+    const phoneError = validatePhone(form.phone)
+    if (phoneError) nextErrors.phone = phoneError
     if (isDentist) {
       if (!form.cro_number.trim()) nextErrors.cro_number = 'Informe o número do CRO.'
       if (form.cro_number.trim().length > 30) nextErrors.cro_number = 'Use no máximo 30 caracteres.'
@@ -1407,7 +1398,7 @@ function UserForm({
     return {
       full_name: form.full_name.trim(),
       cpf,
-      phone: form.phone.trim() || null,
+      phone: toPhonePayload(form.phone),
       email: form.email.trim().toLowerCase(),
       password: form.password,
       ...(isDentist ? { clinical_password: form.clinical_password } : {}),
@@ -1458,7 +1449,7 @@ function UserForm({
             <input type="email" value={form.email} onChange={(event) => update('email', event.target.value)} />
           </FormField>
           <FormField label="Telefone" error={errors.phone}>
-            <input value={form.phone} onChange={(event) => update('phone', event.target.value)} maxLength={20} />
+            <PhoneInput value={form.phone} onChange={(value) => update('phone', value)} invalid={Boolean(errors.phone)} />
           </FormField>
           <FormField label="Senha de acesso" error={errors.password}>
             <input
@@ -1599,7 +1590,7 @@ function DentistRecords({
                     <b>{patient.full_name}</b>
                   </td>
                   <td>{patient.medical_record_number}</td>
-                  <td>{patient.phone ? formatPhone(patient.phone) : 'Não informado'}</td>
+                  <td>{patient.phone ? formatPhoneForDisplay(patient.phone) : 'Não informado'}</td>
                   <td><Button variant="secondary" onClick={() => void onOpen(patient.id)}>Abrir prontuário</Button></td>
                 </tr>
               ))}
@@ -1677,7 +1668,7 @@ function PatientDetails({
         <div>
           <span className="eyebrow">PRONTUÁRIO Nº {patient.medical_record_number}</span>
           <h1>{patient.full_name}</h1>
-          <p>{patient.phone ? formatPhone(patient.phone) : 'Sem telefone'} · {patient.email ?? 'Sem e-mail'}</p>
+          <p>{patient.phone ? formatPhoneForDisplay(patient.phone) : 'Sem telefone'} · {patient.email ?? 'Sem e-mail'}</p>
         </div>
         <span className="status-pill"><Activity size={15} /> Cadastro ativo</span>
       </section>
