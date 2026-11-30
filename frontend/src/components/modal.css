@@ -1,0 +1,74 @@
+/* Diálogo modal compartilhado. Reaproveita os tokens definidos em styles.css (:root). */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(28, 42, 61, 0.42);
+  overflow-y: auto;
+}
+
+.modal {
+  width: min(100%, 580px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  background: var(--panel);
+  border-radius: 22px;
+  box-shadow: 0 28px 60px rgba(18, 40, 61, 0.22);
+  padding: 32px 34px 26px;
+}
+
+.modal-title {
+  font: 700 26px/1.2 Manrope, sans-serif;
+  letter-spacing: -0.6px;
+  margin: 0 0 18px;
+  color: var(--ink);
+}
+
+.modal-title:focus {
+  outline: none;
+}
+
+.modal-title:focus-visible {
+  outline: 3px solid rgba(18, 165, 223, 0.23);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.modal-description {
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.modal-hint {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .modal-backdrop {
+    padding: 12px;
+    align-items: end;
+  }
+
+  .modal {
+    padding: 24px 20px 20px;
+    max-height: calc(100vh - 24px);
+  }
+
+  .modal-actions .button {
+    flex: 1 1 140px;
+  }
+}

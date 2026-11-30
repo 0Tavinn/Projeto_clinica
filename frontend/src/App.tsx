@@ -10,6 +10,7 @@ import {
   CircleAlert,
   CircleUserRound,
   LayoutDashboard,
+  Link2,
   LogOut,
   Menu,
   Pencil,
@@ -48,6 +49,7 @@ import type {
 import { getClinicalApiSession } from './clinicalApi/clinicalApi'
 import { PhoneInput } from './components/PhoneInput'
 import { Button, EmptyState, PageHeader } from './components/ui'
+import { AccessLinksPage } from './features/access-links/AccessLinksPage'
 import { formatPhoneForDisplay, phoneDigits, toPhonePayload, validatePhone } from './utils/phone'
 
 type View =
@@ -61,6 +63,7 @@ type View =
   | 'appointment'
   | 'record'
   | 'records'
+  | 'access-links'
 type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
 type Tone = 'blue' | 'green' | 'gray' | 'red' | 'amber'
 type Toast = { message: string; tone: 'success' | 'error' }
@@ -603,6 +606,12 @@ export default function App() {
       setView('dashboard')
       return
     }
+    // Restrição visual apenas: a autorização real dos vínculos caberá à API.
+    if (nextView === 'access-links' && !isAdministrator) {
+      notify('Somente administradores podem gerenciar vínculos de pacientes.', 'error')
+      setView('dashboard')
+      return
+    }
     if (nextView === 'appointment-form' && !canManageAppointments) {
       notify('Seu perfil não pode cadastrar ou alterar consultas.', 'error')
       setView('agenda')
@@ -687,6 +696,9 @@ export default function App() {
         )}
         {view === 'user-form' && isAdministrator && (
           <UserForm onCancel={() => navigate('users')} onSave={createUser} />
+        )}
+        {view === 'access-links' && isAdministrator && (
+          <AccessLinksPage onBackToDashboard={() => navigate('dashboard')} />
         )}
         {view === 'agenda' && (
           <Agenda
@@ -816,6 +828,9 @@ function Sidebar({
         { id: 'agenda' as View, label: 'Consultas', icon: CalendarDays },
       ]
       : [{ id: 'agenda' as View, label: 'Agenda', icon: CalendarDays }]),
+    ...(user.role === 'ADMINISTRATOR'
+      ? [{ id: 'access-links' as View, label: 'Vínculos de pacientes', icon: Link2 }]
+      : []),
   ]
 
   return (
