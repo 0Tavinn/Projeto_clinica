@@ -45,7 +45,9 @@ import type {
   UserRead,
   UserRole,
 } from './api'
+import { getClinicalApiSession } from './clinicalApi/clinicalApi'
 import { PhoneInput } from './components/PhoneInput'
+import { Button, EmptyState, PageHeader } from './components/ui'
 import { formatPhoneForDisplay, phoneDigits, toPhonePayload, validatePhone } from './utils/phone'
 
 type View =
@@ -304,9 +306,16 @@ export default function App() {
     window.setTimeout(() => setToast(null), 3200)
   }
 
+  // Sair do app também encerra a segunda sessão (API de prontuário): quem entrar depois nesta aba
+  // não herda o login anterior. Corre em segundo plano e não atrasa a saída da sessão principal.
+  function endClinicalApiSession() {
+    void getClinicalApiSession().logout()
+  }
+
   function endLocalSession(message?: string) {
     authApi.logout()
     clinicalAccessApi.clear()
+    endClinicalApiSession()
     setCurrentUser(null)
     setAuthStatus('unauthenticated')
     setPatients([])
@@ -340,11 +349,14 @@ export default function App() {
     authApi.restoreSession()
       .then((user) => {
         if (!active) return
+        // Sem sessão principal válida, não mantém a segunda sessão de um uso anterior desta aba.
+        if (!user) endClinicalApiSession()
         setCurrentUser(user)
         setAuthStatus(user ? 'authenticated' : 'unauthenticated')
       })
       .catch((error) => {
         if (!active) return
+        endClinicalApiSession()
         setAuthError(getErrorMessage(error))
         setAuthStatus('unauthenticated')
       })
@@ -840,40 +852,6 @@ function Sidebar({
         <button className="logout" onClick={onLogout}><LogOut size={17} /> Sair</button>
       </div>
     </aside>
-  )
-}
-
-function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
-  return (
-    <header className="page-header">
-      <div className="header-row">
-        <div>
-          <h1>{title}</h1>
-          {subtitle && <p>{subtitle}</p>}
-        </div>
-        {action}
-      </div>
-    </header>
-  )
-}
-
-function Button({
-  children,
-  variant = 'primary',
-  onClick,
-  type = 'button',
-  disabled = false,
-}: {
-  children: ReactNode
-  variant?: 'primary' | 'secondary' | 'ghost'
-  onClick?: () => void
-  type?: 'button' | 'submit'
-  disabled?: boolean
-}) {
-  return (
-    <button type={type} className={`button ${variant}`} onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
   )
 }
 
@@ -2113,8 +2091,4 @@ function AppointmentDetails({
       </section>
     </>
   )
-}
-
-function EmptyState({ message }: { message: string }) {
-  return <div className="empty-state">{message}</div>
 }

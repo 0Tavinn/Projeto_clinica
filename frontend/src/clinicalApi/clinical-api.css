@@ -1,0 +1,151 @@
+/* Portão da API de prontuário (segundo login). Reaproveita os tokens de styles.css (:root) e .panel/.button/.form-error. */
+
+.clinical-login {
+  max-width: 560px;
+  padding: 34px 38px;
+}
+
+.clinical-login-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.clinical-login-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--soft-blue);
+  color: var(--primary);
+}
+
+.clinical-login-heading h2 {
+  font: 700 24px Manrope, sans-serif;
+  letter-spacing: -0.6px;
+  margin: 0 0 8px;
+}
+
+.clinical-login-heading p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.clinical-login-form {
+  display: grid;
+  gap: 20px;
+}
+
+.clinical-login-form label {
+  display: grid;
+  gap: 9px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.clinical-login-form input {
+  width: 100%;
+  height: 54px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 0 16px;
+  color: var(--ink);
+  background: #fbfcfd;
+}
+
+.clinical-login-form input:focus {
+  border-color: var(--primary);
+}
+
+.clinical-login-form input:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.clinical-notice {
+  margin: 0 0 22px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  line-height: 1.45;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.clinical-notice.info {
+  background: #f1f5f8;
+  color: #46586c;
+}
+
+.clinical-notice.warning {
+  background: #fff8ea;
+  border-color: #f1d7a6;
+  color: #7a4b00;
+}
+
+.clinical-gate-state {
+  max-width: 640px;
+  padding: 28px 32px;
+}
+
+.clinical-gate-state h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 22px Manrope, sans-serif;
+  letter-spacing: -0.4px;
+  margin: 0 0 8px;
+}
+
+.clinical-gate-state p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.clinical-gate-state .button {
+  margin-top: 20px;
+}
+
+/* Barra da sessão ativa, acima do módulo */
+.clinical-session-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 26px;
+  padding: 8px 8px 8px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.clinical-session-bar p {
+  /* Base pequena: o texto quebra dentro dele e o botão fica à direita; só desce em telas estreitas. */
+  flex: 1 1 280px;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.clinical-session-bar b {
+  color: var(--ink);
+}
+
+.clinical-session-bar .button {
+  flex: none;
+  min-height: 42px;
+  padding: 0 14px;
+}
+
+@media (max-width: 760px) {
+  .clinical-login {
+    padding: 26px 22px;
+  }
+}
