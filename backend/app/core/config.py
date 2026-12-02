@@ -7,7 +7,7 @@ vir exclusivamente de variáveis de ambiente. Nunca hardcode segredos aqui.
 from functools import lru_cache
 from typing import Annotated, List, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -38,10 +38,7 @@ class Settings(BaseSettings):
     )
 
     # --- Segurança / JWT --------------------------------------------------
-    # OBRIGATÓRIO definir via variável de ambiente em qualquer ambiente
-    # real. O default aqui só existe para não quebrar `import` acidental;
-    # é validado/rejeitado fora de development mais abaixo.
-    SECRET_KEY: str = Field(default="INSECURE-DEV-ONLY-CHANGE-ME")
+    SECRET_KEY: str = Field(default="")
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 dias
@@ -65,13 +62,23 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in v.split(",") if origin.strip()]
         return v
 
-    @field_validator("SECRET_KEY")
-    @classmethod
-    def _validate_secret_key(cls, v: str, info):
-        # Em produção, recusamos subir com o segredo default inseguro.
-        # (A checagem completa contra ENVIRONMENT é feita em get_settings,
-        # pois a ordem de validação de campos não é garantida.)
-        return v
+    @model_validator(mode="after")
+    def validate_security_settings(self):
+        if not self.SECRET_KEY.strip():
+            raise ValueError("SECRET_KEY deve ser definida.")
+        if (
+            self.SECRET_KEY == "INSECURE-DEV-ONLY-CHANGE-ME"
+            and self.ENVIRONMENT != "test"
+        ):
+            raise ValueError("Defina uma SECRET_KEY exclusiva para este ambiente.")
+        if self.is_production:
+            if len(self.SECRET_KEY) < 32:
+                raise ValueError(
+                    "Em produção, SECRET_KEY deve ser única e ter ao menos 32 caracteres."
+                )
+            if self.DEBUG:
+                raise ValueError("DEBUG deve estar desativado em produção.")
+        return self
 
     @property
     def is_production(self) -> bool:
@@ -80,10 +87,4 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    settings = Settings()
-    if settings.is_production and settings.SECRET_KEY == "INSECURE-DEV-ONLY-CHANGE-ME":
-        raise RuntimeError(
-            "SECRET_KEY inseguro (default) detectado em ambiente de produção. "
-            "Defina a variável de ambiente SECRET_KEY com um valor forte e único."
-        )
-    return settings
+    return Settings()

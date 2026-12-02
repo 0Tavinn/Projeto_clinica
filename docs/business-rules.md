@@ -40,7 +40,7 @@ Os identificadores `RN-001` e seguintes pertencem a este catálogo. Alterações
 | Editar pacientes | Permitido | Permitido | Permitido |
 | Inativar pacientes | Permitido | Permitido | Negado |
 
-O acesso do dentista aos pacientes da clínica não equivale, na versão atual, a uma regra de acesso apenas aos pacientes atendidos por ele. Essa restrição adicional dependeria de decisão e implementação próprias.
+O acesso aos dados cadastrais dos pacientes continua seguindo as permissões da clínica. O conteúdo clínico é restrito ao dentista que tenha uma consulta associada ao paciente (independentemente do status da consulta) ou que já tenha registrado uma evolução para ele.
 
 ### 2.2 Permissões propostas para Agenda
 
@@ -305,13 +305,13 @@ Como exemplo sujeito à aprovação, pode ser utilizado `LO-001-2026-000001`. A 
 **Situação:** melhoria proposta.
 **Requisito relacionado:** RF-033.
 
-## 7. Prontuário, auditoria e IA — etapas futuras
+## 7. Prontuário, auditoria e IA
 
 ### RN-031 — Acesso e responsabilidade pelos registros clínicos
 
-O acesso ao conteúdo clínico e o registro de evoluções devem ser autorizados de forma específica. Como proposta inicial, evoluções são registradas por dentistas autorizados e vinculadas ao paciente, à clínica, ao profissional e à data do atendimento. A permissão para editar dados cadastrais de pacientes não concede automaticamente acesso irrestrito ao prontuário clínico.
+O acesso ao prontuário e à lista de evoluções é permitido somente a dentistas da clínica com consulta associada ao paciente, em qualquer status, ou com ao menos uma evolução própria já registrada para ele. A mesma verificação é aplicada à criação de evoluções para impedir que um novo rascunho seja usado para contornar a restrição de leitura. A permissão para editar dados cadastrais não concede acesso irrestrito ao conteúdo clínico.
 
-**Situação:** planejada — etapa futura. A matriz clínica precisa ser aprovada.
+**Situação:** implementada.
 **Requisitos relacionados:** RF-023 e RF-024.
 
 ### RN-032 — Preservação do histórico clínico

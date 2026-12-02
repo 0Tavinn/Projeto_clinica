@@ -28,6 +28,10 @@ oauth2_scheme = OAuth2PasswordBearer(
 
 ACCESS_TOKEN_TYPE = "access"
 REFRESH_TOKEN_TYPE = "refresh"
+_DUMMY_PASSWORD_HASH = (
+    "$argon2id$v=19$m=65536,t=3,p=4$jbEWwlir1VrrPcd4z3nPOQ$"
+    "grEQvH7M3MQXknBUbOp01+IjRCxfK35jTIjSz1siIxw"
+)
 
 
 def _create_token(*, subject: int, role: Role, clinic_id: int, token_type: str, expires_delta: datetime.timedelta) -> str:
@@ -92,7 +96,7 @@ def authenticate_user(db: Session, email: str, password: str) -> User:
     if user is None:
         # Executa um hash "dummy" para manter tempo de resposta similar ao
         # caso de usuário existente (mitigação simples de timing attack).
-        verify_password(password, "$argon2id$v=19$m=65536,t=3,p=4$" + "0" * 22)
+        verify_password(password, _DUMMY_PASSWORD_HASH)
         raise generic_error
 
     if not verify_password(password, user.password_hash):

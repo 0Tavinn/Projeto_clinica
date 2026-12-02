@@ -84,15 +84,18 @@ retorna o perfil que deve orientar a navegação e os controles da interface.
 | Operação | Administrador | Recepcionista | Dentista |
 |---|:---:|:---:|:---:|
 | Login, refresh e consulta do próprio usuário | Sim | Sim | Sim |
+| Listar usuários da equipe | Sim | Não | Não |
 | Cadastrar usuário da equipe | Sim | Não | Não |
+| Consultar dentistas da clínica | Sim | Sim | Não |
 | Listar ou consultar pacientes | Sim | Sim | Sim |
-| Cadastrar paciente | Sim | Sim | Não |
-| Editar paciente | Sim | Sim | Não |
+| Cadastrar paciente | Sim | Sim | Sim |
+| Editar paciente | Sim | Sim | Sim |
 | Inativar paciente | Sim | Sim | Não |
 
-As permissões acima refletem a API atual. O front-end deve esconder ações não
-autorizadas por perfil, mas a API continua sendo a autoridade final e pode
-retornar `403`.
+As permissões acima refletem a API atual. Administradores também podem listar
+usuários; administradores e recepcionistas podem consultar os dentistas da
+clínica. O front-end deve esconder ações não autorizadas por perfil, mas a API
+continua sendo a autoridade final e pode retornar `403`.
 
 ## Endpoints existentes
 
@@ -150,6 +153,7 @@ Resposta de `GET /api/v1/auth/me` (`200`):
 
 | Método | Rota | Finalidade | Perfil | Campos principais | Respostas esperadas |
 |---|---|---|---|---|---|
+| `GET` | `/api/v1/users` | Lista usuários da clínica | Administrador | Header `Authorization` | `200`, `401`, `403`, `500` |
 | `POST` | `/api/v1/users` | Cadastra usuário na clínica do administrador | Administrador | `full_name`, `email`, `password`, `cpf`, `phone`, `role` | `201`, `401`, `403`, `409`, `422`, `500` |
 
 Campos obrigatórios para cadastro de usuário:
@@ -194,9 +198,8 @@ Exemplo de resposta de criação (`201`):
 }
 ```
 
-Não existe `GET /api/v1/users` na versão atual. Portanto, a tela de equipe
-não consegue obter uma lista de usuários pela API e não deve supor que essa
-rota esteja disponível.
+O endpoint de listagem retorna somente usuários da clínica do administrador
+autenticado e não inclui hashes de senha.
 
 ### Pacientes
 
@@ -278,6 +281,32 @@ e limita consultas e alterações àquela clínica.
 - na criação e atualização, o número de prontuário é convertido para
   maiúsculas; e-mail é convertido para minúsculas e campos textuais enviados
   são removidos de espaços nas extremidades.
+
+## Agenda, dentistas e prontuários
+
+Os endpoints abaixo também estão disponíveis. As regras detalhadas de payload,
+status e transições estão descritas no OpenAPI (`/docs`).
+
+| Método | Rota | Acesso |
+|---|---|---|
+| `GET` | `/api/v1/dentists` | Administrador ou recepcionista |
+| `POST` | `/api/v1/dentists` | Administrador |
+| `GET` | `/api/v1/appointments` | Usuário ativo da equipe |
+| `POST` | `/api/v1/appointments` | Administrador ou recepcionista |
+| `GET` | `/api/v1/appointments/{appointment_id}` | Usuário ativo da equipe |
+| `PATCH` | `/api/v1/appointments/{appointment_id}` | Usuário autenticado, sujeito às regras do serviço |
+| `PATCH` | `/api/v1/appointments/{appointment_id}/status` | Usuário ativo da equipe, sujeito às regras do serviço |
+| `POST` | `/api/v1/appointments/{appointment_id}/cancel` | Administrador ou recepcionista |
+| `GET` | `/api/v1/patients/{patient_id}/record` | Dentista responsável |
+| `GET` | `/api/v1/patients/{patient_id}/evolutions` | Dentista responsável |
+| `POST` | `/api/v1/patients/evolutions` | Dentista responsável |
+| `PATCH` | `/api/v1/patients/evolutions/{evolution_id}/draft` | Dentista autor da evolução |
+| `POST` | `/api/v1/patients/evolutions/{evolution_id}/finalize` | Dentista autor da evolução |
+
+Para o conteúdo clínico, é considerado responsável o dentista com uma consulta
+associada ao paciente, em qualquer status, ou que já tenha registrado uma
+evolução própria para ele. Edições, finalizações e exclusões de evoluções
+continuam restritas ao autor, além das regras de status aplicáveis.
 
 ## Respostas e tratamento de erros
 
@@ -391,14 +420,7 @@ Se o navegador bloquear uma requisição por CORS, confirme primeiro:
 Não altere CORS pelo front-end e não use `*` quando a aplicação precisar enviar
 credenciais.
 
-## Funcionalidades previstas para a Sprint 4
+## Funcionalidades ainda não disponíveis
 
-As funcionalidades a seguir estão no planejamento da Sprint, mas **não fazem
-parte do contrato atual**:
-
-- `GET /api/v1/users` para a tela de gestão da equipe;
-- autorização para dentistas cadastrarem e editarem pacientes;
-- testes automatizados para as novas permissões e para a listagem de equipe.
-
-Até que essas mudanças sejam implementadas e testadas, o front-end não deve
-apresentá-las como disponíveis.
+IA e métricas financeiras não fazem parte do contrato atual. Consulte sempre o
+OpenAPI da versão executada antes de depender de novos endpoints.
