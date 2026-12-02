@@ -25,22 +25,21 @@ Projeto_clinica/
 │   └── README.md
 ├── docs/
 │   └── sprint/sprint-04.md
-└── frontend/                # Reservado para a interface web
+└── frontend/                # Interface React/TypeScript com Vite
 ```
 
-No estado atual, não há código de front-end versionado dentro de `frontend/`.
-O back-end contém os módulos `core`, `security`, `common`, `users` e
-`patients`. As entidades de agenda, prontuário, evoluções, auditoria e IA ainda
-não possuem implementação de API.
+O back-end contém os módulos `core`, `security`, `common`, `users`, `patients`,
+`dentists`, `appointments` e `records`. A interface consome a API para os
+fluxos de autenticação, equipe, pacientes, agenda e prontuários.
 
 ## Pré-requisitos
 
 - Git;
 - Python 3.11 ou 3.12;
 - PostgreSQL disponível localmente;
+- Node.js e npm para executar a interface;
 - Ambiente Linux/WSL ou equivalente compatível com o projeto;
-- Opcionalmente, Docker Desktop com integração WSL habilitada para o trabalho
-  futuro de containerização.
+- Opcionalmente, Docker Compose para executar API e PostgreSQL em containers.
 
 As versões suportadas do Python e as dependências do back-end estão em
 `backend/pyproject.toml`.
@@ -70,6 +69,14 @@ cp .env.example .env
 O `.env.example` lista as chaves necessárias para ambiente, banco de dados,
 JWT, expiração de tokens, CORS e limite de tentativas de login. Ajuste somente
 o `.env` local com valores próprios do ambiente.
+
+Preencha `SECRET_KEY` com um valor exclusivo. Para ambientes que usam Compose,
+preencha também `POSTGRES_PASSWORD`; o Compose não inicia com esses valores
+vazios. Gere valores aleatórios com:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(64))"
+```
 
 Regras obrigatórias:
 
@@ -121,6 +128,19 @@ Use o Swagger para validar os contratos antes de integrar telas. Para login, a
 API recebe formulário OAuth2: e-mail no campo `username` e senha no campo
 `password`.
 
+## Executar a interface web
+
+Em outro terminal, a partir de `frontend/`:
+
+```bash
+npm ci
+npm run dev
+```
+
+O Vite informa o endereço local da interface no terminal. Mantenha a API
+acessível em `http://localhost:8000` e configure a origem da interface em
+`CORS_ORIGINS` no `.env` do back-end.
+
 ## Executar os testes existentes
 
 Na pasta `backend/`, com o ambiente virtual ativado:
@@ -137,22 +157,24 @@ integração com PostgreSQL nem a validação do front-end.
 Antes de declarar uma alteração concluída, execute a suíte aplicável e registre
 o resultado no Pull Request ou no relatório individual da Sprint.
 
-## Docker e Alembic durante a Sprint 4
+## Docker e Alembic
 
-Docker e Alembic requerem ajustes e não são a fonte de verdade para validar o
-fluxo local atual.
+Para iniciar a API e um PostgreSQL novo, a partir de `backend/`:
 
-- `backend/compose.yaml` ainda contém configuração antiga de MySQL;
-- a API e `database/schema.sql` foram direcionados para PostgreSQL;
-- a migração Alembic atual não corresponde ao schema PostgreSQL nem aos models
-  atuais;
-- não execute `alembic upgrade head` no estado atual;
-- não use o Compose atual como caminho de validação da Sprint 4.
+```bash
+docker compose up --build
+```
 
-Primeiro valide localmente o fluxo `front-end → API → PostgreSQL`. Depois,
-trate a atualização de Docker e a estratégia de migrações em branch e Pull
-Request separados, com revisão técnica. O Docker não deve bloquear a conclusão
-do fluxo funcional da Sprint 4.
+O Compose usa `database/schema.sql` na inicialização de um volume PostgreSQL
+vazio. O script de schema não é reaplicado sobre um volume já inicializado;
+alterações de schema exigem uma estratégia de migração revisada. O volume de
+dados é persistente. Não remova volumes que contenham dados necessários. As
+portas da API e do PostgreSQL são publicadas somente em `localhost`; `DEBUG`
+fica desativado e o Compose exige segredos locais definidos no `.env`.
+
+As migrations Alembic existentes ainda não correspondem ao schema e aos models
+atuais; não execute `alembic upgrade head`. Para a interface, siga as
+instruções de `npm ci` e `npm run dev` acima.
 
 ## Organização de branches
 

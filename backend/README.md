@@ -2,7 +2,7 @@
 
 API para gerenciamento de clínicas odontológicas, desenvolvida como projeto acadêmico da disciplina de Fábrica de Software.
 
-A versão atual implementa a base funcional da Sprint 3: autenticação, perfis de acesso, cadastro de usuários, CRUD de pacientes e persistência em PostgreSQL.
+A versão atual implementa autenticação, perfis de acesso, gestão de usuários e pacientes, dentistas, agenda e prontuários/evoluções com persistência em PostgreSQL.
 
 > Este é um projeto acadêmico. Antes de qualquer uso com pacientes reais, a aplicação deve passar por avaliação de segurança, conformidade com a LGPD e validação jurídica.
 
@@ -16,12 +16,16 @@ A versão atual implementa a base funcional da Sprint 3: autenticação, perfis 
   - `RECEPTIONIST`;
   - `DENTIST`.
 - Cadastro de usuários protegido para administradores.
+- Listagem de usuários por clínica e consulta dos dentistas.
 - CRUD completo de pacientes:
   - cadastrar;
   - listar;
   - consultar;
   - atualizar;
   - inativar.
+- Agenda de consultas com filtros e controle de status.
+- Prontuários e rascunhos de evolução clínica com finalização.
+- Interface web em `frontend/` com React, TypeScript e Vite.
 - Persistência real em PostgreSQL.
 - Documentação interativa pelo Swagger.
 - Testes automatizados com SQLite em memória.
@@ -31,10 +35,11 @@ A versão atual implementa a base funcional da Sprint 3: autenticação, perfis 
 | Funcionalidade | Administrador | Recepcionista | Dentista |
 |---|---:|---:|---:|
 | Login | Sim | Sim | Sim |
-| Cadastro de usuários | Sim | Não | Não |
-| Cadastrar paciente | Sim | Sim | Não |
+| Listagem e cadastro de usuários | Sim | Não | Não |
+| Consultar dentistas | Sim | Sim | Não |
+| Cadastrar paciente | Sim | Sim | Sim |
 | Consultar pacientes | Sim | Sim | Sim |
-| Atualizar paciente | Sim | Sim | Não |
+| Atualizar paciente | Sim | Sim | Sim |
 | Inativar paciente | Sim | Sim | Não |
 
 O paciente não possui login nesta fase do projeto.
@@ -68,8 +73,12 @@ app/
     repository.py             # Acesso a dados de pacientes
     service.py                # Regras do CRUD de pacientes
     router.py                 # Endpoints de pacientes
+  dentists/                   # Cadastro profissional de dentistas
+  appointments/               # Agenda e status de consultas
+  records/                    # Prontuários e evoluções clínicas
 database/
   schema.sql                  # Estrutura oficial do banco PostgreSQL
+frontend/                     # Interface React/TypeScript com Vite
 scripts/
   seed.py                     # Criação da clínica e administrador iniciais
 tests/
@@ -276,7 +285,15 @@ password: Admin@123
 
 | Método | Rota | Descrição |
 |---|---|---|
+| `GET` | `/api/v1/users` | Lista a equipe da clínica do administrador |
 | `POST` | `/api/v1/users` | Cadastra usuário da clínica do administrador autenticado |
+
+### Dentistas
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/api/v1/dentists` | Lista dentistas ativos da clínica |
+| `POST` | `/api/v1/dentists` | Cadastra os dados profissionais de um dentista |
 
 ### Pacientes
 
@@ -294,12 +311,6 @@ Execute:
 
 ```bash
 python -m pytest
-```
-
-Resultado validado:
-
-```text
-23 passed
 ```
 
 Os testes utilizam SQLite em memória e não alteram o banco PostgreSQL local.
@@ -326,14 +337,18 @@ FROM patients
 ORDER BY id;
 ```
 
-## Observação sobre Alembic e Docker
+## Docker e Alembic
 
-O arquivo de migração Alembic existente pertence à estrutura inicial baseada em MySQL. Não execute:
+O Compose inicia PostgreSQL e API, aplicando `database/schema.sql` somente ao
+inicializar um volume vazio. Alterações posteriores no schema precisam de uma
+estratégia de migração revisada. Não remova volumes que contenham dados.
+
+As migrations Alembic existentes ainda não correspondem ao schema PostgreSQL e
+aos models atuais. Não execute:
 
 ```bash
 alembic upgrade head
 ```
 
-na versão atual do projeto, pois o banco PostgreSQL já é criado a partir de `database/schema.sql`.
-
-A execução local oficial desta fase utiliza WSL, PostgreSQL e Uvicorn. A configuração Docker será revisada em uma etapa posterior para refletir a arquitetura PostgreSQL atual.
+O desenvolvimento local também pode usar PostgreSQL e Uvicorn, conforme o
+guia em `docs/development.md`.
