@@ -52,13 +52,6 @@ class AppointmentRepository:
             self._base_query(clinic_id).where(Appointment.id == appointment_id)
         ).scalar_one_or_none()
 
-    def get_for_update(self, appointment_id: int, clinic_id: int) -> Appointment | None:
-        return self.db.execute(
-            self._base_query(clinic_id)
-            .where(Appointment.id == appointment_id)
-            .with_for_update()
-        ).scalar_one_or_none()
-
     def has_conflict(
         self,
         *,

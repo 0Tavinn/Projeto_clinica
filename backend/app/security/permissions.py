@@ -1,8 +1,4 @@
 """Controle de acesso baseado nos perfis de usuário."""
-from typing import Annotated
-
-from fastapi import Depends
-
 from app.common.exceptions import ForbiddenError
 from app.security.auth import CurrentUser
 from app.security.roles import MVP_ACTIVE_ROLES, Role

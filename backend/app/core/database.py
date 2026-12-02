@@ -1,10 +1,4 @@
-"""
-Configuração de banco de dados (SQLAlchemy 2.x).
-
-Usa apenas construções compatíveis com MySQL e PostgreSQL (evita tipos e
-funções específicas de dialect) para permitir a migração planejada de MySQL
-para PostgreSQL sem reescrever os models.
-"""
+"""Configuração de banco de dados SQLAlchemy para PostgreSQL e SQLite de testes."""
 from typing import Generator
 
 from sqlalchemy import create_engine
@@ -17,7 +11,7 @@ settings = get_settings()
 
 def _engine_kwargs() -> dict:
     kwargs = {"pool_pre_ping": True, "future": True}
-    # SQLite (usado em testes) não suporta os parâmetros de pool do MySQL.
+    # SQLite (usado em testes) não aceita as opções de dimensionamento do pool.
     if settings.DATABASE_URL.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
     else:

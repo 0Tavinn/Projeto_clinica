@@ -23,6 +23,10 @@ class UserRepository:
         statement = select(User).where(User.cpf == cpf)
         return self.db.execute(statement).scalar_one_or_none()
 
+    def list_by_clinic(self, clinic_id: int) -> list[User]:
+        statement = select(User).where(User.clinic_id == clinic_id)
+        return list(self.db.execute(statement).scalars().all())
+
     def create(self, user: User) -> User:
         self.db.add(user)
         self.db.commit()

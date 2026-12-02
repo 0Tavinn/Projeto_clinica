@@ -20,7 +20,6 @@ class Dentist(Base):
         Integer,
         ForeignKey("users.id", onupdate="CASCADE", ondelete="RESTRICT"),
         nullable=False,
-        index=True,
     )
     cro_number: Mapped[str] = mapped_column(String(30), nullable=False)
     cro_state: Mapped[str] = mapped_column(String(2), nullable=False)
@@ -29,7 +28,10 @@ class Dentist(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     updated_at: Mapped[datetime.datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
     )
     user: Mapped[User] = relationship(lazy="joined")
 

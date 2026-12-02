@@ -381,7 +381,6 @@ def test_only_administrator_and_receptionist_create_appointments(
     db_session,
     clinic,
     administrator_user,
-    receptionist_user,
     dentist_user,
 ):
     patient = _patient(db_session, clinic, cpf="12345678908")

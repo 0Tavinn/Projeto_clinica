@@ -50,7 +50,10 @@ class Appointment(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     updated_at: Mapped[datetime.datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
     )
     patient: Mapped[Patient] = relationship(lazy="joined")
     dentist: Mapped[Dentist] = relationship(lazy="joined")

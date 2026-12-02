@@ -1,21 +1,29 @@
+"""Models ORM dos prontuários e evoluções clínicas."""
+from __future__ import annotations
+
 import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 
+if TYPE_CHECKING:
+    from app.dentists.models import Dentist
+    from app.patients.models import Patient
+
 
 class MedicalRecord(Base):
     """Mapeia a tabela `medical_records` do PostgreSQL."""
-    
+
     __tablename__ = "medical_records"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     patient_id: Mapped[int] = mapped_column(
-        Integer, 
-        ForeignKey("patients.id", ondelete="RESTRICT"), 
-        unique=True, 
+        Integer,
+        ForeignKey("patients.id", ondelete="RESTRICT"),
+        unique=True,
         nullable=False
     )
     opened_at: Mapped[datetime.datetime] = mapped_column(
@@ -30,7 +38,10 @@ class MedicalRecord(Base):
     )
 
     # Relacionamentos
-    patient: Mapped["Patient"] = relationship("Patient", back_populates="medical_record")
+    patient: Mapped[Patient] = relationship(
+        "Patient",
+        back_populates="medical_record",
+    )
     evolutions: Mapped[list["ClinicalEvolution"]] = relationship(
         "ClinicalEvolution", back_populates="medical_record", cascade="all, delete-orphan"
     )
@@ -41,24 +52,24 @@ class MedicalRecord(Base):
 
 class ClinicalEvolution(Base):
     """Mapeia a tabela `clinical_evolutions` do PostgreSQL."""
-    
+
     __tablename__ = "clinical_evolutions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     medical_record_id: Mapped[int] = mapped_column(
-        Integer, 
-        ForeignKey("medical_records.id", ondelete="RESTRICT"), 
+        Integer,
+        ForeignKey("medical_records.id", ondelete="RESTRICT"),
         nullable=False
     )
     dentist_id: Mapped[int] = mapped_column(
-        Integer, 
-        ForeignKey("dentists.id", ondelete="RESTRICT"), 
+        Integer,
+        ForeignKey("dentists.id", ondelete="RESTRICT"),
         nullable=False
     )
     appointment_id: Mapped[int | None] = mapped_column(
-        Integer, 
-        ForeignKey("appointments.id", ondelete="RESTRICT"), 
-        unique=True, 
+        Integer,
+        ForeignKey("appointments.id", ondelete="RESTRICT"),
+        unique=True,
         nullable=True
     )
     recorded_at: Mapped[datetime.datetime] = mapped_column(
@@ -81,11 +92,11 @@ class ClinicalEvolution(Base):
     )
 
     # Relacionamentos
-    medical_record: Mapped["MedicalRecord"] = relationship("MedicalRecord", back_populates="evolutions")
-    dentist: Mapped["Dentist"] = relationship("Dentist") 
-    
-    # Descomente assim que o modelo Appointment for criado
-    # appointment: Mapped["Appointment" | None] = relationship("Appointment")
+    medical_record: Mapped[MedicalRecord] = relationship(
+        "MedicalRecord",
+        back_populates="evolutions",
+    )
+    dentist: Mapped[Dentist] = relationship("Dentist")
 
     def __repr__(self) -> str:
         return f"<ClinicalEvolution id={self.id} status={self.status} dentist_id={self.dentist_id}>"

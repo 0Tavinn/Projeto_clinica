@@ -40,7 +40,7 @@ logger = logging.getLogger("dental_clinic_api.errors")
 _ERROR_STATUS_MAP: dict[type[AppError], int] = {
     NotFoundError: status.HTTP_404_NOT_FOUND,
     ConflictError: status.HTTP_409_CONFLICT,
-    ValidationAppError: status.HTTP_422_UNPROCESSABLE_ENTITY,
+    ValidationAppError: status.HTTP_422_UNPROCESSABLE_CONTENT,
     UnauthorizedError: status.HTTP_401_UNAUTHORIZED,
     InactiveUserError: status.HTTP_401_UNAUTHORIZED,
     ForbiddenError: status.HTTP_403_FORBIDDEN,
@@ -90,14 +90,18 @@ def register_exception_handlers(app: FastAPI) -> None:
             exc.errors(),
             custom_encoder={Exception: str},
         )
+        log_details = [
+            {"loc": error.get("loc"), "type": error.get("type")}
+            for error in validation_details
+        ]
         logger.info(
             "validation_error path=%s method=%s errors=%s",
             request.url.path,
             request.method,
-            validation_details,
+            log_details,
         )
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content=_error_body(
                 "VALIDATION_ERROR",
                 "Dados de entrada inválidos.",
@@ -107,7 +111,7 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(
-        request: Request, exc: StarletteHTTPException
+        _request: Request, exc: StarletteHTTPException
     ) -> JSONResponse:
         return JSONResponse(
             status_code=exc.status_code,
@@ -119,7 +123,7 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(
-        request: Request, exc: Exception
+        request: Request, _exc: Exception
     ) -> JSONResponse:
         # Falha inesperada: nunca vaza detalhes internos para o client.
         logger.exception(

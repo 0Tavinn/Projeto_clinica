@@ -1,16 +1,38 @@
 """Model ORM da tabela patients."""
 import datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+
+if TYPE_CHECKING:
+    from app.records.models import MedicalRecord
 
 
 class Patient(Base):
     """Mapeia a tabela patients do PostgreSQL."""
 
     __tablename__ = "patients"
+    __table_args__ = (
+        UniqueConstraint("clinic_id", "cpf", name="uq_patients_clinic_cpf"),
+        UniqueConstraint(
+            "clinic_id",
+            "medical_record_number",
+            name="uq_patients_clinic_record",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     clinic_id: Mapped[int] = mapped_column(
@@ -43,4 +65,10 @@ class Patient(Base):
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
+        onupdate=func.now(),
+    )
+    medical_record: Mapped["MedicalRecord | None"] = relationship(
+        "MedicalRecord",
+        back_populates="patient",
+        uselist=False,
     )
