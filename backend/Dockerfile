@@ -16,6 +16,8 @@ COPY scripts ./scripts
 
 # Usuário não-root
 RUN useradd --create-home --shell /bin/bash appuser
+RUN mkdir -p /app/storage/clinical-attachments \
+    && chown -R appuser:appuser /app/storage
 USER appuser
 
 EXPOSE 8000
