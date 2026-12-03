@@ -146,6 +146,12 @@ CREATE TABLE dentists (
     -- Especialidade profissional do dentista.
     specialty VARCHAR(100),
 
+    -- Hash Argon2 da senha clínica adicional, nunca armazenada em texto puro.
+    clinical_access_password_hash VARCHAR(255),
+
+    -- Invalida tokens clínicos antigos quando a senha clínica é alterada.
+    clinical_access_version INTEGER NOT NULL DEFAULT 0,
+
     -- Registra a data e a hora de criação do perfil profissional.
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -454,6 +460,36 @@ CREATE TABLE clinical_evolutions (
 
 
 -- ============================================================================
+-- TABELA: clinical_attachments
+-- Guarda os metadados de anexos privados persistidos no volume da API.
+-- ============================================================================
+
+CREATE TABLE clinical_attachments (
+    id VARCHAR(32) NOT NULL,
+    medical_record_id INTEGER NOT NULL,
+    uploaded_by_dentist_id INTEGER NOT NULL,
+    original_filename VARCHAR(255) NOT NULL,
+    content_type VARCHAR(127) NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_clinical_attachments PRIMARY KEY (id),
+    CONSTRAINT fk_clinical_attachments_record
+        FOREIGN KEY (medical_record_id)
+        REFERENCES medical_records (id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    CONSTRAINT fk_clinical_attachments_dentist
+        FOREIGN KEY (uploaded_by_dentist_id)
+        REFERENCES dentists (id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    CONSTRAINT ck_clinical_attachments_size
+        CHECK (size_bytes > 0 AND size_bytes <= 10485760)
+);
+
+
+-- ============================================================================
 -- TABELA: audit_logs
 -- Armazena registros das ações realizadas pelos usuários no sistema.
 -- Esses dados auxiliam no rastreamento e na auditoria das operações.
@@ -526,6 +562,9 @@ CREATE INDEX idx_clinical_evolutions_medical_record_id
 -- Cria um índice para localizar as evoluções registradas por um dentista.
 CREATE INDEX idx_clinical_evolutions_dentist_id
     ON clinical_evolutions (dentist_id);
+
+CREATE INDEX idx_clinical_attachments_record_id
+    ON clinical_attachments (medical_record_id);
 
 -- Cria um índice para localizar os registros de auditoria de um usuário.
 CREATE INDEX idx_audit_logs_user_id

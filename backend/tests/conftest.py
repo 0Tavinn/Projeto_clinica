@@ -14,7 +14,10 @@ from sqlalchemy.pool import StaticPool
 from app.core.database import Base, get_db
 from app.main import app
 from app.security.hashing import hash_password
-from app.security.rate_limit import login_rate_limiter
+from app.security.rate_limit import (
+    clinical_access_rate_limiter,
+    login_rate_limiter,
+)
 from app.security.roles import Role
 from app.users.models import Clinic, User
 
@@ -40,8 +43,10 @@ def _setup_database():
 @pytest.fixture(scope="function", autouse=True)
 def _reset_rate_limiter():
     login_rate_limiter._hits.clear()
+    clinical_access_rate_limiter._hits.clear()
     yield
     login_rate_limiter._hits.clear()
+    clinical_access_rate_limiter._hits.clear()
 
 
 @pytest.fixture

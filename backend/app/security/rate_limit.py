@@ -86,8 +86,16 @@ def parse_rate_limit(value: str) -> tuple[int, int]:
 
 _limit, _window = parse_rate_limit(get_settings().LOGIN_RATE_LIMIT)
 login_rate_limiter = InMemoryRateLimiter(max_requests=_limit, window_seconds=_window)
+clinical_access_rate_limiter = InMemoryRateLimiter(
+    max_requests=5, window_seconds=60
+)
 
 
 def enforce_login_rate_limit(request: Request) -> None:
     client_ip = request.client.host if request.client else "unknown"
     login_rate_limiter.check(f"login:{client_ip}")
+
+
+def enforce_clinical_access_rate_limit(request: Request) -> None:
+    client_ip = request.client.host if request.client else "unknown"
+    clinical_access_rate_limiter.check(f"clinical-access:{client_ip}")

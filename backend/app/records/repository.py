@@ -2,6 +2,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.appointments.models import Appointment
+from app.patients.models import Patient
 from app.records.models import MedicalRecord, ClinicalEvolution
 
 
@@ -44,6 +45,39 @@ class RecordRepository:
             or_(appointment_exists, authored_evolution_exists)
         )
         return bool(self.db.execute(statement).scalar_one())
+
+    def list_patients_for_dentist(
+        self,
+        dentist_id: int,
+        clinic_id: int,
+    ) -> list[Patient]:
+        appointment_exists = (
+            select(Appointment.id)
+            .where(
+                Appointment.patient_id == Patient.id,
+                Appointment.dentist_id == dentist_id,
+                Appointment.clinic_id == clinic_id,
+            )
+            .exists()
+        )
+        authored_evolution_exists = (
+            select(ClinicalEvolution.id)
+            .join(MedicalRecord)
+            .where(
+                MedicalRecord.patient_id == Patient.id,
+                ClinicalEvolution.dentist_id == dentist_id,
+            )
+            .exists()
+        )
+        statement = (
+            select(Patient)
+            .where(
+                Patient.clinic_id == clinic_id,
+                or_(appointment_exists, authored_evolution_exists),
+            )
+            .order_by(Patient.full_name)
+        )
+        return list(self.db.execute(statement).scalars().all())
 
     def create_medical_record(
         self,

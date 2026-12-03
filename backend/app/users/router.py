@@ -7,9 +7,21 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.security.auth import CurrentUser
-from app.security.rate_limit import enforce_login_rate_limit
+from app.security.rate_limit import (
+    enforce_clinical_access_rate_limit,
+    enforce_login_rate_limit,
+)
+from app.records import access as clinical_access
 from app.users import service
-from app.users.schemas import RefreshRequest, Token, UserRead
+from app.users.schemas import (
+    ClinicalAccessPasswordSetup,
+    ClinicalAccessPasswordUnlock,
+    ClinicalAccessStatus,
+    ClinicalAccessToken,
+    RefreshRequest,
+    Token,
+    UserRead,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -70,3 +82,49 @@ def read_me(current_user: CurrentUser) -> UserRead:
     - 401: token ausente, inválido, expirado, ou usuário inativo.
     """
     return UserRead.model_validate(current_user)
+
+
+@router.get(
+    "/clinical-access",
+    response_model=ClinicalAccessStatus,
+    summary="Informa se o dentista já configurou sua senha clínica.",
+)
+def clinical_access_status(current_user: CurrentUser) -> ClinicalAccessStatus:
+    return ClinicalAccessStatus(
+        password_configured=clinical_access.get_clinical_access_status(current_user)
+    )
+
+
+@router.put(
+    "/clinical-access/password",
+    status_code=204,
+    summary="Configura ou troca a senha clínica do dentista.",
+)
+def set_clinical_access_password(
+    payload: ClinicalAccessPasswordSetup,
+    current_user: CurrentUser,
+    db: Annotated[Session, Depends(get_db)],
+) -> None:
+    clinical_access.set_clinical_access_password(
+        db,
+        current_user,
+        account_password=payload.account_password,
+        clinical_password=payload.clinical_password,
+    )
+
+
+@router.post(
+    "/clinical-access/unlock",
+    response_model=ClinicalAccessToken,
+    dependencies=[Depends(enforce_clinical_access_rate_limit)],
+    summary="Valida a senha clínica e emite um token limitado a prontuários.",
+)
+def unlock_clinical_access(
+    payload: ClinicalAccessPasswordUnlock,
+    current_user: CurrentUser,
+) -> ClinicalAccessToken:
+    return ClinicalAccessToken(
+        access_token=clinical_access.unlock_clinical_access(
+            current_user, payload.clinical_password
+        )
+    )

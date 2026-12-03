@@ -61,6 +61,13 @@ class RecordService:
             )
         return dentist
 
+    def list_accessible_patients(self) -> list[Patient]:
+        dentist = self._current_dentist()
+        return self.repo.list_patients_for_dentist(
+            dentist.id,
+            self.current_user.clinic_id,
+        )
+
     def _get_or_create_medical_record(
         self,
         patient_id: int,

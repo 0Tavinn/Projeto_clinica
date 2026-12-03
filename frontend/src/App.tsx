@@ -9,6 +9,7 @@ import {
   ChevronDown,
   CircleAlert,
   CircleUserRound,
+  ClipboardList,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -27,6 +28,7 @@ import {
   patientsApi,
   usersApi,
 } from './api'
+import ClinicalRecords from './ClinicalRecords'
 import type {
   Appointment,
   AppointmentFilters,
@@ -52,6 +54,7 @@ type View =
   | 'appointment-form'
   | 'appointment'
   | 'record'
+  | 'clinical-records'
 type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
 type Tone = 'blue' | 'green' | 'gray' | 'red' | 'amber'
 type Toast = { message: string; tone: 'success' | 'error' }
@@ -581,6 +584,11 @@ export default function App() {
       setView('agenda')
       return
     }
+    if (nextView === 'clinical-records' && currentUser?.role !== 'DENTIST') {
+      notify('Somente dentistas podem acessar prontuários clínicos.', 'error')
+      setView('dashboard')
+      return
+    }
     setView(nextView)
   }
 
@@ -692,7 +700,14 @@ export default function App() {
           />
         )}
         {view === 'record' && selectedPatient && (
-          <PatientDetails patient={selectedPatient} onBack={() => navigate('patients')} />
+          <PatientDetails
+            patient={selectedPatient}
+            isDentist={currentUser.role === 'DENTIST'}
+            onBack={() => navigate('patients')}
+          />
+        )}
+        {view === 'clinical-records' && currentUser.role === 'DENTIST' && (
+          <ClinicalRecords />
         )}
       </main>
       {toast && (
@@ -740,6 +755,9 @@ function Sidebar({
     ...(user.role === 'ADMINISTRATOR'
       ? [{ id: 'users' as View, label: 'Equipe', icon: CircleUserRound }]
       : []),
+    ...(user.role === 'DENTIST'
+      ? [{ id: 'clinical-records' as View, label: 'Prontuários', icon: ClipboardList }]
+      : []),
     { id: 'agenda' as View, label: 'Agenda', icon: CalendarDays },
   ]
 
@@ -751,6 +769,7 @@ function Sidebar({
           const active = id === view
             || (id === 'patients' && ['patient-form', 'record'].includes(view))
             || (id === 'users' && view === 'user-form')
+            || (id === 'clinical-records' && view === 'clinical-records')
             || (id === 'agenda' && ['appointment-form', 'appointment'].includes(view))
           return (
             <button
@@ -1462,7 +1481,15 @@ function FormActions({
   )
 }
 
-function PatientDetails({ patient, onBack }: { patient: Patient; onBack: () => void }) {
+function PatientDetails({
+  patient,
+  isDentist,
+  onBack,
+}: {
+  patient: Patient
+  isDentist: boolean
+  onBack: () => void
+}) {
   return (
     <>
       <button className="back-link" onClick={onBack}><ArrowLeft size={18} /> Pacientes</button>
@@ -1482,7 +1509,11 @@ function PatientDetails({ patient, onBack }: { patient: Patient; onBack: () => v
         <p>Data de nascimento: {patient.birth_date}</p>
         <p>Endereço: {patient.address ?? 'Não informado'}</p>
         <hr />
-        <p>Prontuário clínico e evoluções permanecem fora do escopo desta Sprint.</p>
+        <p>
+          {isDentist
+            ? 'Acesse Prontuários no menu para consultar ou registrar evoluções dos pacientes vinculados a você.'
+            : 'O conteúdo clínico é restrito aos dentistas vinculados ao paciente.'}
+        </p>
       </section>
     </>
   )
