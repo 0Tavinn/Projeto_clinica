@@ -98,7 +98,8 @@ quando houver dados relevantes.
 
 Para instalações existentes, aplique as migrações SQL versionadas em
 `backend/database/migrations/` antes de atualizar a API. As migrations da senha
-clínica e dos anexos criam os campos e a tabela correspondentes; não
+clínica, dos anexos e da duração real da consulta criam os campos e a tabela
+correspondentes; não
 execute as migrations Alembic antigas, que não estão alinhadas ao schema atual.
 Os arquivos enviados são mantidos no volume Docker `clinical_attachments_data`,
 separado do banco PostgreSQL, e precisam de backup próprio.

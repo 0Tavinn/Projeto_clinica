@@ -408,6 +408,9 @@ CREATE TABLE clinical_evolutions (
     -- Observações adicionais registradas pelo dentista.
     notes TEXT,
 
+    -- Duração real do atendimento, informada pelo dentista em minutos.
+    duration_minutes INTEGER,
+
     -- Data e horário em que a evolução foi finalizada.
     finalized_at TIMESTAMP WITH TIME ZONE,
 
@@ -447,6 +450,10 @@ CREATE TABLE clinical_evolutions (
     -- Limita os estados possíveis de uma evolução clínica.
     CONSTRAINT ck_clinical_evolutions_status
         CHECK (status IN ('DRAFT', 'FINALIZED')),
+
+    -- A duração real é opcional, mas deve ser positiva quando informada.
+    CONSTRAINT ck_clinical_evolutions_duration
+        CHECK (duration_minutes IS NULL OR duration_minutes > 0),
 
     -- Garante que uma evolução finalizada possua data de finalização
     -- e que um rascunho ainda não possua essa data.

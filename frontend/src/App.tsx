@@ -295,6 +295,8 @@ export default function App() {
   const [authError, setAuthError] = useState('')
 
   const isAdministrator = currentUser?.role === 'ADMINISTRATOR'
+  const canCreatePatients = currentUser?.role === 'ADMINISTRATOR'
+    || currentUser?.role === 'RECEPTIONIST'
   const canDeactivatePatients = currentUser?.role === 'ADMINISTRATOR'
     || currentUser?.role === 'RECEPTIONIST'
   const canManageAppointments = currentUser?.role === 'ADMINISTRATOR'
@@ -456,6 +458,11 @@ export default function App() {
   }
 
   async function savePatient(payload: PatientPayload) {
+    if (!editingPatient && !canCreatePatients) {
+      notify('Somente administradores e recepcionistas podem cadastrar pacientes.', 'error')
+      return
+    }
+
     try {
       if (editingPatient) {
         await patientsApi.update(editingPatient.id, payload)
@@ -573,6 +580,15 @@ export default function App() {
     }
   }
 
+  function openPatientForm(patient: Patient | null) {
+    if (patient === null && !canCreatePatients) {
+      notify('Somente administradores e recepcionistas podem cadastrar pacientes.', 'error')
+      return
+    }
+    setEditingPatient(patient)
+    setView('patient-form')
+  }
+
   function navigate(nextView: View) {
     if ((nextView === 'users' || nextView === 'user-form') && !isAdministrator) {
       notify('Somente administradores podem acessar a gestão da equipe.', 'error')
@@ -626,20 +642,15 @@ export default function App() {
           <Patients
             patients={patients}
             loading={loadingPatients}
+            canCreate={canCreatePatients}
             canDeactivate={canDeactivatePatients}
-            onNew={() => {
-              setEditingPatient(null)
-              navigate('patient-form')
-            }}
+            onNew={() => openPatientForm(null)}
             onOpen={openPatient}
-            onEdit={(patient) => {
-              setEditingPatient(patient)
-              navigate('patient-form')
-            }}
+            onEdit={openPatientForm}
             onDeactivate={deactivatePatient}
           />
         )}
-        {view === 'patient-form' && (
+        {view === 'patient-form' && (canCreatePatients || editingPatient !== null) && (
           <PatientForm
             initial={editingPatient}
             onCancel={() => navigate('patients')}
@@ -958,7 +969,9 @@ function Dashboard({
             <div><span className="eyebrow">ACESSO RÁPIDO</span><h2>Módulos da Sprint 04</h2></div>
           </div>
           <div className="module-actions">
-            <Button onClick={() => onNavigate('patients')}><Users size={18} /> Gerenciar pacientes</Button>
+            <Button onClick={() => onNavigate('patients')}>
+              <Users size={18} /> {user.role === 'DENTIST' ? 'Consultar pacientes' : 'Gerenciar pacientes'}
+            </Button>
             {isAdmin && (
               <Button variant="secondary" onClick={() => onNavigate('users')}>
                 <CircleUserRound size={18} /> Gerenciar equipe
@@ -991,6 +1004,7 @@ function Stat({ title, value, detail, icon }: { title: string; value: string; de
 function Patients({
   patients,
   loading,
+  canCreate,
   canDeactivate,
   onNew,
   onOpen,
@@ -999,6 +1013,7 @@ function Patients({
 }: {
   patients: Patient[]
   loading: boolean
+  canCreate: boolean
   canDeactivate: boolean
   onNew: () => void
   onOpen: (id: number) => Promise<void>
@@ -1018,7 +1033,7 @@ function Patients({
       <PageHeader
         title="Pacientes"
         subtitle="Dados ativos da clínica, sincronizados com a API."
-        action={<Button onClick={onNew}><Plus size={18} /> Novo paciente</Button>}
+        action={canCreate ? <Button onClick={onNew}><Plus size={18} /> Novo paciente</Button> : undefined}
       />
       <div className="toolbar">
         <label className="search-field">
@@ -1818,7 +1833,7 @@ function AppointmentForm({
           <FormField label="Horário" error={errors.time}>
             <input type="time" value={form.time} onChange={(event) => update('time', event.target.value)} />
           </FormField>
-          <FormField label="Duração" error={errors.duration_minutes}>
+          <FormField label="Duração prevista" error={errors.duration_minutes}>
             <select value={form.duration_minutes} onChange={(event) => update('duration_minutes', event.target.value)}>
               {durationOptions.map((minutes) => (
                 <option key={minutes} value={minutes}>{minutes} minutos</option>
@@ -1872,7 +1887,7 @@ function AppointmentDetails({
           <div><dt>Dentista</dt><dd>{appointment.dentist_name}</dd></div>
           <div><dt>Data</dt><dd>{DATE_FORMAT.format(appointmentStart(appointment))}</dd></div>
           <div><dt>Horário</dt><dd>{formatTimeRange(appointment)}</dd></div>
-          <div><dt>Duração</dt><dd>{appointment.duration_minutes} minutos</dd></div>
+          <div><dt>Duração prevista</dt><dd>{appointment.duration_minutes} minutos</dd></div>
           <div><dt>Situação</dt><dd>{APPOINTMENT_STATUS_LABELS[appointment.status]}</dd></div>
           <div className="full-field"><dt>Observações</dt><dd>{appointment.notes ?? 'Nenhuma observação registrada.'}</dd></div>
         </dl>

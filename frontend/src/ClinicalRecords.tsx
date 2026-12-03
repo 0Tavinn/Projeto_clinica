@@ -21,12 +21,14 @@ type EvolutionForm = {
   description: string
   procedure_performed: string
   notes: string
+  duration_minutes: string
 }
 
 const EMPTY_FORM: EvolutionForm = {
   description: '',
   procedure_performed: '',
   notes: '',
+  duration_minutes: '',
 }
 
 function formatDate(value: string) {
@@ -230,6 +232,7 @@ export default function ClinicalRecords() {
       description: evolution.description,
       procedure_performed: evolution.procedure_performed ?? '',
       notes: evolution.notes ?? '',
+      duration_minutes: evolution.duration_minutes === null ? '' : String(evolution.duration_minutes),
     })
   }
 
@@ -240,6 +243,14 @@ export default function ClinicalRecords() {
       return
     }
 
+    const durationMinutes = evolutionForm.duration_minutes.trim() === ''
+      ? null
+      : Number(evolutionForm.duration_minutes)
+    if (durationMinutes !== null && (!Number.isInteger(durationMinutes) || durationMinutes <= 0)) {
+      setError('Informe a duração real em minutos como um número inteiro positivo.')
+      return
+    }
+
     setSubmitting(true)
     setError('')
     try {
@@ -247,6 +258,7 @@ export default function ClinicalRecords() {
         description: evolutionForm.description.trim(),
         procedure_performed: evolutionForm.procedure_performed.trim() || null,
         notes: evolutionForm.notes.trim() || null,
+        duration_minutes: durationMinutes,
       }
       if (editingEvolution === null) {
         await clinicalRecordsApi.createEvolution({
@@ -521,6 +533,9 @@ export default function ClinicalRecords() {
                             <h3>{evolution.description}</h3>
                             {evolution.procedure_performed && <p><b>Procedimento:</b> {evolution.procedure_performed}</p>}
                             {evolution.notes && <p><b>Observações:</b> {evolution.notes}</p>}
+                            {evolution.duration_minutes !== null && (
+                              <p><b>Tempo real da consulta:</b> {evolution.duration_minutes} minutos</p>
+                            )}
                             {evolution.status === 'DRAFT' && (
                               <div className="clinical-evolution-actions">
                                 <button onClick={() => editEvolution(evolution)}>Editar rascunho</button>
@@ -553,6 +568,16 @@ export default function ClinicalRecords() {
                             onChange={(event) => setEvolutionForm((form) => ({ ...form, procedure_performed: event.target.value }))}
                             rows={3}
                             maxLength={10000}
+                          />
+                        </label>
+                        <label>
+                          Tempo real da consulta (minutos)
+                          <input
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={evolutionForm.duration_minutes}
+                            onChange={(event) => setEvolutionForm((form) => ({ ...form, duration_minutes: event.target.value }))}
                           />
                         </label>
                         <label>

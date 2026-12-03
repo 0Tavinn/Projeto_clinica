@@ -1,7 +1,7 @@
 from typing import Optional
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class DentistInfoResponse(BaseModel):
@@ -37,6 +37,7 @@ class ClinicalEvolutionBase(BaseModel):
     procedure_performed: Optional[str] = None
     notes: Optional[str] = None
     appointment_id: Optional[int] = None
+    duration_minutes: Optional[int] = Field(default=None, gt=0)
 
 
 class ClinicalEvolutionDraftCreate(ClinicalEvolutionBase):
@@ -47,6 +48,7 @@ class ClinicalEvolutionUpdate(BaseModel):
     description: Optional[str] = None
     procedure_performed: Optional[str] = None
     notes: Optional[str] = None
+    duration_minutes: Optional[int] = Field(default=None, gt=0)
 
 
 class ClinicalEvolutionResponse(ClinicalEvolutionBase):

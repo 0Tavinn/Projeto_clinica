@@ -131,6 +131,7 @@ class RecordService:
             description=data.description,
             procedure_performed=data.procedure_performed,
             notes=data.notes,
+            duration_minutes=data.duration_minutes,
             status="DRAFT",
         )
         return self.repo.create_evolution(evolution)
@@ -158,9 +159,10 @@ class RecordService:
         if evolution.dentist_id != self._current_dentist().id:
             raise ForbiddenError("Você só pode editar seus próprios rascunhos.")
 
-        changes = data.model_dump(exclude_unset=True, exclude_none=True)
+        changes = data.model_dump(exclude_unset=True)
         for field_name, value in changes.items():
-            setattr(evolution, field_name, value)
+            if value is not None or field_name == "duration_minutes":
+                setattr(evolution, field_name, value)
         return self.repo.update_evolution(evolution)
 
     def finalize_evolution(self, evolution_id: int) -> ClinicalEvolution:

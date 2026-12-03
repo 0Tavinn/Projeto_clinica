@@ -117,6 +117,7 @@ export type ClinicalEvolution = {
   procedure_performed: string | null
   notes: string | null
   appointment_id: number | null
+  duration_minutes: number | null
   status: 'DRAFT' | 'FINALIZED'
   recorded_at: string
   finalized_at: string | null
@@ -444,6 +445,7 @@ export const clinicalRecordsApi = {
     description: string
     procedure_performed: string | null
     notes: string | null
+    duration_minutes: number | null
   }) => clinicalApiRequest<ClinicalEvolution>('/patients/evolutions', {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -454,6 +456,7 @@ export const clinicalRecordsApi = {
       description?: string
       procedure_performed?: string | null
       notes?: string | null
+      duration_minutes?: number | null
     },
   ) => clinicalApiRequest<ClinicalEvolution>(
     `/patients/evolutions/${evolutionId}/draft`,

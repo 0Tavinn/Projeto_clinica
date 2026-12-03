@@ -106,7 +106,7 @@ extra, mas senha + senha não constituem 2FA real (dois fatores independentes).
 | Cadastrar usuário da equipe | Sim | Não | Não |
 | Consultar dentistas da clínica | Sim | Sim | Não |
 | Listar ou consultar pacientes | Sim | Sim | Sim |
-| Cadastrar paciente | Sim | Sim | Sim |
+| Cadastrar paciente | Sim | Sim | Não |
 | Editar paciente | Sim | Sim | Sim |
 | Inativar paciente | Sim | Sim | Não |
 | Desbloquear e consultar prontuários clínicos | Não | Não | Sim, com senha clínica |
@@ -115,6 +115,11 @@ As permissões acima refletem a API atual. Administradores também podem listar
 usuários; administradores e recepcionistas podem consultar os dentistas da
 clínica. O front-end deve esconder ações não autorizadas por perfil, mas a API
 continua sendo a autoridade final e pode retornar `403`.
+
+A duração prevista (`duration_minutes` do agendamento) continua sendo definida
+na Agenda para reservar corretamente o horário. A duração real (`duration_minutes`
+da evolução) é opcional, deve ser um inteiro positivo e é informada pelo dentista
+enquanto a evolução estiver em rascunho.
 
 ## Endpoints existentes
 

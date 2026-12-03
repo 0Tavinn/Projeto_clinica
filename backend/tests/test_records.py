@@ -450,18 +450,54 @@ def test_evolution_update_only_changes_supplied_fields(
             "appointment_id": appointment.id,
             "description": "Descrição inicial",
             "notes": "Observação inicial",
+            "duration_minutes": 42,
         },
     )
     assert created.status_code == 201, created.text
+    assert created.json()["duration_minutes"] == 42
 
     response = client.patch(
         f"/api/v1/patients/evolutions/{created.json()['id']}/draft",
         headers=headers,
-        json={"description": "Descrição atualizada"},
+        json={"description": "Descrição atualizada", "duration_minutes": 55},
     )
     assert response.status_code == 200, response.text
     assert response.json()["description"] == "Descrição atualizada"
     assert response.json()["notes"] == "Observação inicial"
+    assert response.json()["duration_minutes"] == 55
+
+    cleared_duration = client.patch(
+        f"/api/v1/patients/evolutions/{created.json()['id']}/draft",
+        headers=headers,
+        json={"duration_minutes": None},
+    )
+    assert cleared_duration.status_code == 200, cleared_duration.text
+    assert cleared_duration.json()["duration_minutes"] is None
+
+
+@pytest.mark.parametrize("duration_minutes", [0, -1])
+def test_evolution_duration_must_be_positive(
+    client,
+    db_session,
+    clinic,
+    dentist_user,
+    duration_minutes,
+):
+    dentist = _dentist(db_session, dentist_user, cro="12349")
+    patient = _patient(db_session, clinic, cpf="12345678908")
+    headers = clinical_auth_headers(client, dentist_user.email)
+
+    response = client.post(
+        "/api/v1/patients/evolutions",
+        headers=headers,
+        json={
+            "patient_id": patient.id,
+            "description": "Evolução com duração inválida",
+            "duration_minutes": duration_minutes,
+        },
+    )
+
+    assert response.status_code == 422
 
 
 def test_record_access_requires_dentist_patient_relationship(

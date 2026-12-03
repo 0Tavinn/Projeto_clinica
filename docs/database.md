@@ -180,6 +180,7 @@ Principais atributos:
 - `description`: descrição clínica;
 - `procedure_performed`: procedimento realizado;
 - `notes`: observações;
+- `duration_minutes`: duração real opcional do atendimento, informada pelo dentista;
 - `finalized_at`: data de finalização;
 - `created_at`: data de criação;
 - `updated_at`: data da última atualização.

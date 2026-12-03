@@ -62,6 +62,12 @@ class ClinicalEvolution(Base):
     """Mapeia a tabela `clinical_evolutions` do PostgreSQL."""
 
     __tablename__ = "clinical_evolutions"
+    __table_args__ = (
+        CheckConstraint(
+            "duration_minutes IS NULL OR duration_minutes > 0",
+            name="ck_clinical_evolutions_duration",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     medical_record_id: Mapped[int] = mapped_column(
@@ -89,6 +95,7 @@ class ClinicalEvolution(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     procedure_performed: Mapped[str | None] = mapped_column(Text, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    duration_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     finalized_at: Mapped[datetime.datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

@@ -40,7 +40,13 @@ require_patient_manager = require_roles(
     Role.RECEPTIONIST,
 )
 
-# Administrador, recepcionista e dentista podem cadastrar e editar pacientes.
+# Administrador e recepcionista podem cadastrar pacientes.
+require_patient_creator = require_roles(
+    Role.ADMINISTRATOR,
+    Role.RECEPTIONIST,
+)
+
+# Os usuários da equipe podem editar pacientes.
 require_patient_editor = require_roles(
     Role.ADMINISTRATOR,
     Role.RECEPTIONIST,

@@ -10,8 +10,9 @@ from app.patients.models import Patient
 from app.patients.schemas import PatientCreate, PatientRead, PatientUpdate
 from app.security.permissions import (
     require_any_staff,
-    require_patient_manager,
+    require_patient_creator,
     require_patient_editor,
+    require_patient_manager,
 )
 from app.users.models import User
 
@@ -27,7 +28,7 @@ router = APIRouter(prefix="/patients", tags=["patients"])
 def create_patient(
     payload: PatientCreate,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(require_patient_editor)],
+    current_user: Annotated[User, Depends(require_patient_creator)],
 ) -> Patient:
     try:
         return service.create_patient(

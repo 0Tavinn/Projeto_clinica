@@ -28,6 +28,7 @@ dentistas, agenda e prontuários/evoluções.
 - Área clínica para dentistas consultarem pacientes vinculados e registrarem evoluções.
 - Senha clínica individual, armazenada como hash e exigida para desbloquear prontuários.
 - Anexos privados em prontuários: PDF, JPG/JPEG, DOCX e DICOM até 10 MB.
+- Dentistas podem registrar a duração real da consulta na evolução clínica.
 - Interface web para os fluxos de gestão disponíveis.
 - Isolamento por clínica e validação dos dados de entrada.
 - Documentação interativa da API via Swagger/OpenAPI.
@@ -41,7 +42,8 @@ dentistas, agenda e prontuários/evoluções.
 | Listar e cadastrar usuários | Sim | Não | Não |
 | Consultar dentistas da clínica | Sim | Sim | Não |
 | Listar e consultar pacientes | Sim | Sim | Sim |
-| Cadastrar e editar pacientes | Sim | Sim | Sim |
+| Cadastrar pacientes | Sim | Sim | Não |
+| Editar pacientes | Sim | Sim | Sim |
 | Inativar pacientes | Sim | Sim | Não |
 | Consultar agenda | Sim | Sim | Sim |
 | Criar, remarcar e cancelar consultas | Sim | Sim | Não |
@@ -101,8 +103,11 @@ de migração. Para uma instalação existente, aplique uma vez
 `backend/database/migrations/20261203_clinical_access_password.sql` antes de
 atualizar a API, e aplique
 `backend/database/migrations/20261203_clinical_attachments.sql` para habilitar
-anexos. Os arquivos ficam em um volume Docker persistente, fora da pasta
-pública da aplicação. As portas dos containers ficam limitadas a `localhost`. Não
+anexos, e
+`backend/database/migrations/20261203_clinical_evolution_duration.sql` para
+registrar a duração real das consultas. Os arquivos ficam em um volume Docker
+persistente, fora da pasta pública da aplicação. As portas dos containers ficam
+limitadas a `localhost`. Não
 execute `alembic upgrade head` com as migrations atuais.
 
 ## Tecnologias utilizadas
