@@ -59,3 +59,13 @@ class ClinicalEvolutionResponse(ClinicalEvolutionBase):
     finalized_at: Optional[datetime]
     created_at: datetime
     dentist: DentistInfoResponse
+
+
+class ClinicalAttachmentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    original_filename: str
+    content_type: str
+    size_bytes: int
+    created_at: datetime

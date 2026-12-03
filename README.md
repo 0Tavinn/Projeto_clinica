@@ -25,6 +25,9 @@ dentistas, agenda e prontuários/evoluções.
 - Cadastro, listagem, consulta, edição e inativação lógica de pacientes.
 - Agenda de consultas com filtros e controle de status.
 - Prontuários e rascunhos de evolução clínica com finalização.
+- Área clínica para dentistas consultarem pacientes vinculados e registrarem evoluções.
+- Senha clínica individual, armazenada como hash e exigida para desbloquear prontuários.
+- Anexos privados em prontuários: PDF, JPG/JPEG, DOCX e DICOM até 10 MB.
 - Interface web para os fluxos de gestão disponíveis.
 - Isolamento por clínica e validação dos dados de entrada.
 - Documentação interativa da API via Swagger/OpenAPI.
@@ -48,6 +51,12 @@ O acesso clínico do dentista é limitado a pacientes com consulta associada ao
 seu perfil (em qualquer situação) ou com evolução anteriormente registrada por
 ele. Criar uma evolução também exige um desses vínculos.
 
+No primeiro acesso à área **Prontuários**, cada dentista configura uma senha
+clínica diferente da senha da conta, com no mínimo 12 caracteres. Ela é
+armazenada como hash Argon2 e solicitada uma vez por sessão do navegador. Duas
+senhas continuam sendo dois segredos do mesmo tipo de fator (conhecimento);
+isso é uma barreira adicional, não substitui 2FA real para uso em produção.
+
 O paciente não possui acesso ao sistema. A exclusão pela API é lógica: o
 registro recebe `is_active = false` e não é apagado fisicamente.
 
@@ -63,27 +72,18 @@ não foram alinhadas e não devem ser executadas.
 
 ## Início rápido
 
-Requisitos: Docker Compose, Node.js e npm. Em um terminal, a partir da raiz do
-repositório, crie a configuração local e defina uma senha de banco e uma chave
-JWT fortes no arquivo `backend/.env`:
+Requisito: Docker Compose. Copie `backend/.env.example` para `backend/.env` e
+defina uma senha forte para `POSTGRES_PASSWORD` e uma chave JWT forte para
+`SECRET_KEY`. Depois, a partir da pasta `backend`, inicie o banco, a API e a
+interface:
 
 ```bash
-cp backend/.env.example backend/.env
-python -c "import secrets; print(secrets.token_urlsafe(64))"
-```
-
-Use um valor gerado para `SECRET_KEY` e outro para `POSTGRES_PASSWORD`. Depois,
-inicie o PostgreSQL e a API:
-
-```bash
-cd backend
 docker compose up --build
 ```
 
-Em outro terminal, crie os dados locais de demonstração:
+Para criar os dados locais de demonstração, execute em outro terminal:
 
 ```bash
-cd backend
 docker compose exec api python -m scripts.seed
 ```
 
@@ -92,19 +92,17 @@ e agenda. As credenciais do administrador são `admin@clinica.demo` /
 `Admin@123`; use-as somente em ambiente local e troque-as antes de qualquer
 uso real.
 
-Em um terceiro terminal, inicie a interface:
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
-
-A interface usa `http://localhost:8000/api/v1` por padrão. O endereço da
-interface e a URL da API podem variar conforme a configuração local.
+O front-end ficará disponível em `http://localhost:5173`, a API em
+`http://localhost:8000` e o Swagger em `http://localhost:8000/docs`. O front-end
+usa `http://localhost:8000/api/v1` por padrão.
 O Compose aplica `backend/database/schema.sql` somente quando inicializa um
 volume PostgreSQL vazio; alterações posteriores no banco exigem uma estratégia
-de migração. As portas dos containers ficam limitadas a `localhost`. Não
+de migração. Para uma instalação existente, aplique uma vez
+`backend/database/migrations/20261203_clinical_access_password.sql` antes de
+atualizar a API, e aplique
+`backend/database/migrations/20261203_clinical_attachments.sql` para habilitar
+anexos. Os arquivos ficam em um volume Docker persistente, fora da pasta
+pública da aplicação. As portas dos containers ficam limitadas a `localhost`. Não
 execute `alembic upgrade head` com as migrations atuais.
 
 ## Tecnologias utilizadas

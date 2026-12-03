@@ -2,6 +2,7 @@ const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api/v1')
 
 const ACCESS_TOKEN_KEY = 'lumina.access_token'
 const REFRESH_TOKEN_KEY = 'lumina.refresh_token'
+const CLINICAL_ACCESS_TOKEN_KEY = 'lumina.clinical_access_token'
 
 export type UserRole = 'ADMINISTRATOR' | 'RECEPTIONIST' | 'DENTIST'
 
@@ -101,6 +102,41 @@ export type PatientPayload = {
   address: string | null
 }
 
+export type MedicalRecord = {
+  id: number
+  patient_id: number
+  general_notes: string | null
+  opened_at: string
+  updated_at: string
+}
+
+export type ClinicalEvolution = {
+  id: number
+  medical_record_id: number
+  description: string
+  procedure_performed: string | null
+  notes: string | null
+  appointment_id: number | null
+  status: 'DRAFT' | 'FINALIZED'
+  recorded_at: string
+  finalized_at: string | null
+  created_at: string
+  dentist: {
+    id: number
+    full_name: string
+    cro_number: string
+    cro_state: string
+  }
+}
+
+export type ClinicalAttachment = {
+  id: string
+  original_filename: string
+  content_type: string
+  size_bytes: number
+  created_at: string
+}
+
 type TokenPair = {
   access_token: string
   refresh_token: string
@@ -167,7 +203,14 @@ export const sessionStorageService = {
   clear() {
     sessionStorage.removeItem(ACCESS_TOKEN_KEY)
     sessionStorage.removeItem(REFRESH_TOKEN_KEY)
+    clinicalAccessStorageService.clear()
   },
+}
+
+export const clinicalAccessStorageService = {
+  getToken: () => sessionStorage.getItem(CLINICAL_ACCESS_TOKEN_KEY),
+  setToken: (token: string) => sessionStorage.setItem(CLINICAL_ACCESS_TOKEN_KEY, token),
+  clear: () => sessionStorage.removeItem(CLINICAL_ACCESS_TOKEN_KEY),
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
@@ -192,15 +235,17 @@ async function fetchApi(path: string, options: RequestInit): Promise<Response> {
   }
 }
 
-function requestHeaders(options: RequestInit): Headers {
+function requestHeaders(
+  options: RequestInit,
+  accessToken: string | null = sessionStorageService.getAccessToken(),
+): Headers {
   const headers = new Headers(options.headers)
-  const token = sessionStorageService.getAccessToken()
 
   if (options.body && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
   }
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`)
+  if (accessToken) {
+    headers.set('Authorization', `Bearer ${accessToken}`)
   }
   return headers
 }
@@ -252,6 +297,43 @@ export async function apiRequest<T>(
   return response.json() as Promise<T>
 }
 
+async function clinicalApiRequest<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const token = clinicalAccessStorageService.getToken()
+  if (!token) {
+    throw new ApiError('Confirme sua senha clínica para acessar prontuários.', 401)
+  }
+
+  const response = await fetchApi(path, {
+    ...options,
+    headers: requestHeaders(options, token),
+  })
+  if (!response.ok) {
+    if (response.status === 401) clinicalAccessStorageService.clear()
+    throw await toApiError(response)
+  }
+  if (response.status === 204) return undefined as T
+  return response.json() as Promise<T>
+}
+
+async function clinicalApiDownload(path: string): Promise<Blob> {
+  const token = clinicalAccessStorageService.getToken()
+  if (!token) {
+    throw new ApiError('Confirme sua senha clínica para acessar prontuários.', 401)
+  }
+
+  const response = await fetchApi(path, {
+    headers: requestHeaders({}, token),
+  })
+  if (!response.ok) {
+    if (response.status === 401) clinicalAccessStorageService.clear()
+    throw await toApiError(response)
+  }
+  return response.blob()
+}
+
 async function login(email: string, password: string): Promise<TokenPair> {
   const body = new URLSearchParams({ username: email, password })
   const response = await fetchApi('/auth/login', {
@@ -278,6 +360,23 @@ export const authApi = {
     }
   },
   getMe: () => apiRequest<AuthUser>('/auth/me'),
+  clinicalAccessStatus: () => apiRequest<{ password_configured: boolean }>(
+    '/auth/clinical-access',
+  ),
+  setClinicalAccessPassword: (payload: {
+    account_password: string
+    clinical_password: string
+  }) => apiRequest<void>('/auth/clinical-access/password', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  }),
+  async unlockClinicalRecords(clinical_password: string) {
+    const result = await apiRequest<{ access_token: string }>('/auth/clinical-access/unlock', {
+      method: 'POST',
+      body: JSON.stringify({ clinical_password }),
+    })
+    clinicalAccessStorageService.setToken(result.access_token)
+  },
   async restoreSession(): Promise<AuthUser | null> {
     if (!sessionStorageService.getAccessToken() && !sessionStorageService.getRefreshToken()) {
       return null
@@ -316,6 +415,57 @@ export const patientsApi = {
   deactivate: (id: number) => apiRequest<void>(`/patients/${id}`, {
     method: 'DELETE',
   }),
+}
+
+export const clinicalRecordsApi = {
+  accessiblePatients: () => clinicalApiRequest<Patient[]>('/patients/records/accessible'),
+  getRecord: (patientId: number) => clinicalApiRequest<MedicalRecord>(
+    `/patients/${patientId}/record`,
+  ),
+  listEvolutions: (patientId: number) => clinicalApiRequest<ClinicalEvolution[]>(
+    `/patients/${patientId}/evolutions`,
+  ),
+  listAttachments: (patientId: number) => clinicalApiRequest<ClinicalAttachment[]>(
+    `/patients/${patientId}/attachments`,
+  ),
+  uploadAttachment: (patientId: number, file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return clinicalApiRequest<ClinicalAttachment>(
+      `/patients/${patientId}/attachments`,
+      { method: 'POST', body: formData },
+    )
+  },
+  downloadAttachment: (patientId: number, attachmentId: string) => clinicalApiDownload(
+    `/patients/${patientId}/attachments/${encodeURIComponent(attachmentId)}`,
+  ),
+  createEvolution: (payload: {
+    patient_id: number
+    description: string
+    procedure_performed: string | null
+    notes: string | null
+  }) => clinicalApiRequest<ClinicalEvolution>('/patients/evolutions', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
+  updateDraft: (
+    evolutionId: number,
+    payload: {
+      description?: string
+      procedure_performed?: string | null
+      notes?: string | null
+    },
+  ) => clinicalApiRequest<ClinicalEvolution>(
+    `/patients/evolutions/${evolutionId}/draft`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  ),
+  finalizeEvolution: (evolutionId: number) => clinicalApiRequest<ClinicalEvolution>(
+    `/patients/evolutions/${evolutionId}/finalize`,
+    { method: 'POST' },
+  ),
 }
 
 function toQueryString(params: Record<string, string | number | undefined>): string {

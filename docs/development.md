@@ -96,6 +96,13 @@ deve ser aplicado somente em um banco novo ou em um ambiente autorizado pela
 equipe, pois executa DDL. Antes de aplicá-lo, confirme o ambiente e faça backup
 quando houver dados relevantes.
 
+Para instalações existentes, aplique as migrações SQL versionadas em
+`backend/database/migrations/` antes de atualizar a API. As migrations da senha
+clínica e dos anexos criam os campos e a tabela correspondentes; não
+execute as migrations Alembic antigas, que não estão alinhadas ao schema atual.
+Os arquivos enviados são mantidos no volume Docker `clinical_attachments_data`,
+separado do banco PostgreSQL, e precisam de backup próprio.
+
 Fluxo local recomendado para uma instalação nova:
 
 1. criar o usuário e o banco PostgreSQL locais;

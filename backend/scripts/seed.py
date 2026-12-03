@@ -25,6 +25,7 @@ from app.appointments.models import Appointment, AppointmentStatus
 from app.core.database import SessionLocal
 from app.dentists.models import Dentist
 from app.patients.models import Patient
+from app.records import models as _records_models
 from app.security.hashing import hash_password
 from app.security.roles import Role
 from app.users.models import Clinic, User

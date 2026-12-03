@@ -56,6 +56,24 @@ class RefreshRequest(BaseModel):
     refresh_token: str
 
 
+class ClinicalAccessPasswordSetup(BaseModel):
+    account_password: str = Field(min_length=1, max_length=128)
+    clinical_password: str = Field(min_length=12, max_length=128)
+
+
+class ClinicalAccessPasswordUnlock(BaseModel):
+    clinical_password: str = Field(min_length=1, max_length=128)
+
+
+class ClinicalAccessStatus(BaseModel):
+    password_configured: bool
+
+
+class ClinicalAccessToken(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
 class Token(BaseModel):
     access_token: str
     refresh_token: str

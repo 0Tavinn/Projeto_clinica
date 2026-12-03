@@ -79,6 +79,24 @@ Resposta de sucesso (`200`):
 Após o login, consulte `GET /api/v1/auth/me` com o access token. Essa rota
 retorna o perfil que deve orientar a navegação e os controles da interface.
 
+### Senha clínica dos dentistas
+
+Cada dentista configura a própria senha clínica, diferente da senha da conta e
+com no mínimo 12 caracteres. O servidor guarda somente o hash Argon2. A
+confirmação da senha clínica emite um token separado, autorizado somente nas
+rotas de prontuário e evoluções; o token é mantido em `sessionStorage` e
+descartado no logout ou ao encerrar a sessão do navegador. A duração máxima
+segue `REFRESH_TOKEN_EXPIRE_MINUTES`.
+
+| Método | Rota | Finalidade |
+|---|---|---|
+| `GET` | `/api/v1/auth/clinical-access` | Consultar se a senha clínica foi configurada |
+| `PUT` | `/api/v1/auth/clinical-access/password` | Configurar ou redefinir a senha, confirmando a senha da conta |
+| `POST` | `/api/v1/auth/clinical-access/unlock` | Validar a senha clínica e emitir token restrito aos registros clínicos |
+
+O token clínico não autentica em outras rotas. A senha adicional é uma barreira
+extra, mas senha + senha não constituem 2FA real (dois fatores independentes).
+
 ## Perfis de acesso vigentes
 
 | Operação | Administrador | Recepcionista | Dentista |
@@ -91,6 +109,7 @@ retorna o perfil que deve orientar a navegação e os controles da interface.
 | Cadastrar paciente | Sim | Sim | Sim |
 | Editar paciente | Sim | Sim | Sim |
 | Inativar paciente | Sim | Sim | Não |
+| Desbloquear e consultar prontuários clínicos | Não | Não | Sim, com senha clínica |
 
 As permissões acima refletem a API atual. Administradores também podem listar
 usuários; administradores e recepcionistas podem consultar os dentistas da
@@ -297,11 +316,21 @@ status e transições estão descritas no OpenAPI (`/docs`).
 | `PATCH` | `/api/v1/appointments/{appointment_id}` | Usuário autenticado, sujeito às regras do serviço |
 | `PATCH` | `/api/v1/appointments/{appointment_id}/status` | Usuário ativo da equipe, sujeito às regras do serviço |
 | `POST` | `/api/v1/appointments/{appointment_id}/cancel` | Administrador ou recepcionista |
-| `GET` | `/api/v1/patients/{patient_id}/record` | Dentista responsável |
-| `GET` | `/api/v1/patients/{patient_id}/evolutions` | Dentista responsável |
-| `POST` | `/api/v1/patients/evolutions` | Dentista responsável |
-| `PATCH` | `/api/v1/patients/evolutions/{evolution_id}/draft` | Dentista autor da evolução |
-| `POST` | `/api/v1/patients/evolutions/{evolution_id}/finalize` | Dentista autor da evolução |
+| `GET` | `/api/v1/patients/records/accessible` | Dentista com token clínico; lista pacientes vinculados |
+| `GET` | `/api/v1/patients/{patient_id}/record` | Dentista responsável com token clínico |
+| `GET` | `/api/v1/patients/{patient_id}/evolutions` | Dentista responsável com token clínico |
+| `POST` | `/api/v1/patients/evolutions` | Dentista responsável com token clínico |
+| `PATCH` | `/api/v1/patients/evolutions/{evolution_id}/draft` | Dentista autor com token clínico |
+| `POST` | `/api/v1/patients/evolutions/{evolution_id}/finalize` | Dentista autor com token clínico |
+| `GET` | `/api/v1/patients/{patient_id}/attachments` | Lista anexos do prontuário com token clínico |
+| `POST` | `/api/v1/patients/{patient_id}/attachments` | Envia anexo como `multipart/form-data` com token clínico |
+| `GET` | `/api/v1/patients/{patient_id}/attachments/{attachment_id}` | Baixa anexo com token clínico |
+
+Anexos aceitos: PDF, JPG/JPEG, DOCX e DICOM, até 10 MB cada. A API confere a
+extensão e a assinatura básica do conteúdo, grava arquivos com identificadores
+opacos em armazenamento privado persistido pelo volume Docker e exige o token
+clínico também para download. O nome original é apenas metadado exibido na
+interface; não é usado como caminho de armazenamento.
 
 Para o conteúdo clínico, é considerado responsável o dentista com uma consulta
 associada ao paciente, em qualquer status, ou que já tenha registrado uma

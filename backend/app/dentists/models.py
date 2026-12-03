@@ -24,6 +24,12 @@ class Dentist(Base):
     cro_number: Mapped[str] = mapped_column(String(30), nullable=False)
     cro_state: Mapped[str] = mapped_column(String(2), nullable=False)
     specialty: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    clinical_access_password_hash: Mapped[str | None] = mapped_column(
+        String(255), nullable=True
+    )
+    clinical_access_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

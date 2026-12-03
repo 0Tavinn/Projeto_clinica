@@ -28,13 +28,22 @@ oauth2_scheme = OAuth2PasswordBearer(
 
 ACCESS_TOKEN_TYPE = "access"
 REFRESH_TOKEN_TYPE = "refresh"
+CLINICAL_RECORDS_TOKEN_TYPE = "clinical_records"
 _DUMMY_PASSWORD_HASH = (
     "$argon2id$v=19$m=65536,t=3,p=4$jbEWwlir1VrrPcd4z3nPOQ$"
     "grEQvH7M3MQXknBUbOp01+IjRCxfK35jTIjSz1siIxw"
 )
 
 
-def _create_token(*, subject: int, role: Role, clinic_id: int, token_type: str, expires_delta: datetime.timedelta) -> str:
+def _create_token(
+    *,
+    subject: int,
+    role: Role,
+    clinic_id: int,
+    token_type: str,
+    expires_delta: datetime.timedelta,
+    extra_claims: dict | None = None,
+) -> str:
     now = datetime.datetime.now(datetime.timezone.utc)
     payload = {
         "sub": str(subject),
@@ -44,6 +53,8 @@ def _create_token(*, subject: int, role: Role, clinic_id: int, token_type: str, 
         "iat": int(now.timestamp()),
         "exp": int((now + expires_delta).timestamp()),
     }
+    if extra_claims:
+        payload.update(extra_claims)
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 
@@ -64,6 +75,23 @@ def create_refresh_token(user: User) -> str:
         clinic_id=user.clinic_id,
         token_type=REFRESH_TOKEN_TYPE,
         expires_delta=datetime.timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES),
+    )
+
+
+def create_clinical_records_token(user: User) -> str:
+    if user.dentist is None:
+        raise UnauthorizedError("Cadastro profissional de dentista não encontrado.")
+    return _create_token(
+        subject=user.id,
+        role=user.role,
+        clinic_id=user.clinic_id,
+        token_type=CLINICAL_RECORDS_TOKEN_TYPE,
+        expires_delta=datetime.timedelta(
+            minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES
+        ),
+        extra_claims={
+            "clinical_access_version": user.dentist.clinical_access_version
+        },
     )
 
 
@@ -134,4 +162,35 @@ def get_current_user(
     return user
 
 
+def get_current_clinical_records_user(
+    db: Annotated[Session, Depends(get_db)],
+    token: Annotated[str | None, Depends(oauth2_scheme)],
+) -> User:
+    if token is None:
+        raise UnauthorizedError("Confirme sua senha clínica para acessar prontuários.")
+
+    payload = decode_token(token)
+    if payload.get("type") != CLINICAL_RECORDS_TOKEN_TYPE:
+        raise UnauthorizedError("Confirme sua senha clínica para acessar prontuários.")
+
+    user_id = payload.get("sub")
+    if not user_id:
+        raise UnauthorizedError("Token clínico inválido.")
+
+    user = UserRepository(db).get_by_id(user_id)
+    if user is None or not user.is_active:
+        raise InactiveUserError()
+    if user.role is not Role.DENTIST or user.dentist is None:
+        raise UnauthorizedError("Acesso clínico indisponível para este usuário.")
+    if payload.get("clinical_access_version") != user.dentist.clinical_access_version:
+        raise UnauthorizedError("A senha clínica foi alterada. Desbloqueie novamente.")
+    if not user.dentist.clinical_access_password_hash:
+        raise UnauthorizedError("Configure sua senha clínica para acessar prontuários.")
+
+    return user
+
+
 CurrentUser = Annotated[User, Depends(get_current_user)]
+CurrentClinicalRecordsUser = Annotated[
+    User, Depends(get_current_clinical_records_user)
+]
