@@ -135,6 +135,8 @@ README.md                    # Visão geral do projeto
 
 ## Documentação técnica
 
+- [Guia de instalação e execução (PDF)](docs/guia-instalacao-execucao.pdf)
+- [Fonte editável do guia](docs/guia-instalacao-execucao.md)
 - [Contrato de integração da API](docs/api-integration.md)
 - [Guia de desenvolvimento local](docs/development.md)
 - [Arquitetura](docs/architecture.md)
